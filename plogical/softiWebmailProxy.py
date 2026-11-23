@@ -7,7 +7,7 @@ targets cannot collide across vhosts (LiteSpeed resolves the hostname in
 RewriteRule http(s)://NAME/... to extprocessor NAME).
 
 Proxy rules live in .htaccess (directory context, no leading slash) — same
-pattern as cyberpanel.softi.host → HTTP://cyberpanel/$1 [P]. Vhost only
+pattern as panel.softi.host → HTTP://softipanel/$1 [P]. Vhost only
 enables rewrite + autoLoadHtaccess and declares the unique extprocessor.
 
 Backend MUST be HTTPS: lscpd:8090 redirects HTTP→HTTPS and breaks [P].
@@ -22,7 +22,7 @@ from typing import List, Optional, Tuple
 from plogical import CyberCPLogFileWriter as logging
 
 SNAPPY_BACKEND = os.environ.get(
-    "SOFTI_SNAPPYMAIL_BACKEND", "https://cyberpanel.softi.host:8090"
+    "SOFTI_SNAPPYMAIL_BACKEND", "https://panel.softi.host:8090"
 )
 ACME_CHALLENGE_ROOT = "/usr/local/lsws/Example/html/.well-known/acme-challenge"
 VHOST_ROOT = Path("/usr/local/lsws/conf/vhosts")

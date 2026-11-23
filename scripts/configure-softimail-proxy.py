@@ -3,12 +3,12 @@
 SOFTI — Configura proxy SoftiMail (SnappyMail) en vhosts webmail.*.
 
 Cada sitio recibe un extprocessor único:
-  snappymail_webmail_ejemplo_com → https://cyberpanel.softi.host:8090/snappymail
+  snappymail_webmail_ejemplo_com → https://panel.softi.host:8090/snappymail
 
 Uso:
   python3 /usr/local/CyberCP/scripts/configure-softimail-proxy.py
   python3 /usr/local/CyberCP/scripts/configure-softimail-proxy.py webmail.moralestechs.com
-  python3 /usr/local/CyberCP/scripts/configure-softimail-proxy.py --backend https://cyberpanel.softi.host:8090
+  python3 /usr/local/CyberCP/scripts/configure-softimail-proxy.py --backend https://panel.softi.host:8090
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def main() -> int:
     p.add_argument(
         "--backend",
         default=None,
-        help="Upstream SnappyMail base (default: https://cyberpanel.softi.host:8090)",
+        help="Upstream SnappyMail base (default: https://panel.softi.host:8090)",
     )
     p.add_argument("--no-restart", action="store_true", help="Do not restart LiteSpeed")
     args = p.parse_args()
