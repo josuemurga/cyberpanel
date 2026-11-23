@@ -126,9 +126,10 @@ def verifyLogin(request):
 
                 request.session['userID'] = admin.pk
 
-                ipAddr = request.META.get('HTTP_CF_CONNECTING_IP')
-                if ipAddr is None:
-                    ipAddr = request.META.get('REMOTE_ADDR')
+                # SOFTI-MEJORA: misma IP que verifica secMiddleware (detrás del proxy
+                # panel.softi.host:443 -> :8090 REMOTE_ADDR es 127.0.0.1)
+                from CyberCP.secMiddleware import secMiddleware as _secMW
+                ipAddr = _secMW.get_client_ip(request)
 
                 if ipAddr.find(':') > -1:
                     ipAddr = ':'.join(ipAddr.split(':')[:3])
