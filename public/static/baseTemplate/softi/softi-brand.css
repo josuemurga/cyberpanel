@@ -73,3 +73,35 @@ a[href*="cyberpanel.net/KnowledgeBase/home/change-logs"],
 img[src*="cyberpanel-banner-graphics"] {
   display: none !important;
 }
+
+/*
+ * Clientes (rol «user»): fuera lo que depende del proveedor o es publicidad de
+ * CyberPanel. El admin lo sigue viendo. El bloqueo real por URL lo hace
+ * erpIntegration.middleware.SoftiClienteRestriccionesMiddleware.
+ */
+.softi-cliente a[href*="/base/buildServices"],
+.softi-cliente a[href*="platform.cyberpersons.com"],
+.softi-cliente a[href*="cyberpanel.net"],
+.softi-cliente a[href*="/backup/OneClickBackups"],
+.softi-cliente a[href*="/IncrementalBackups"],
+.softi-cliente a[href*="/email/EmailLimits"],
+.softi-cliente a[href*="/emailPremium"],
+.softi-cliente a[href*="/aiscanner"],
+.softi-cliente a[href*="/emailDelivery"],
+.softi-cliente a[href*="imunify"],
+.softi-cliente #cp-notif,
+.softi-cliente #cp-build-card {
+  display: none !important;
+}
+
+/* Marca para todos: sin canal de YouTube de CyberPanel ni su nombre en el onboarding. */
+a[href*="youtube.com/@Cyber-Panel"] {
+  display: none !important;
+}
+.cp-onboarding > h3 {
+  font-size: 0 !important;
+}
+.cp-onboarding > h3::after {
+  content: "Primeros pasos con tu hosting";
+  font-size: 1.125rem;
+}

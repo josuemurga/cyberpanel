@@ -73,7 +73,7 @@ def health(request):
             'apiVersion': 'v1',
             'cyberpanelVersion': cyberpanel_version,
             'cyberpanelBuild': cyberpanel_build,
-            'features': ['websites', 'provision', 'externalRef', 'delete', 'status', 'users', 'owner', 'usage', 'sso'],
+            'features': ['websites', 'provision', 'externalRef', 'delete', 'status', 'users', 'owner', 'usage', 'sso', 'preview'],
             # IP del cliente según secMiddleware (diagnóstico del proxy 443 → 8090).
             'clientIp': _client_ip(request),
         }
@@ -328,3 +328,37 @@ def sso(request):
     request.session['ipAddr'] = client_ip_for_session(request)
     request.session.set_expiry(43200)
     return redirect('/base/')
+
+
+@csrf_exempt
+def website_preview(request, domain):
+    """
+    GET    /api/softi/v1/websites/<domain>/preview           lista vistas previas
+    POST   /api/softi/v1/websites/<domain>/preview  { previewDomain }  crea (idempotente)
+    DELETE /api/softi/v1/websites/<domain>/preview  { previewDomain }  quita (sin borrar archivos)
+    """
+    domain = (domain or '').strip().lower()
+    auth_error = require_api_key(request)
+    if auth_error:
+        return auth_error
+    try:
+        from .services.preview import create_preview, delete_preview, list_previews
+
+        if request.method == 'GET':
+            return JsonResponse({'status': 1, 'domain': domain, 'previews': list_previews(domain)})
+        payload, error = _json_body(request)
+        if error:
+            return error
+        preview = payload.get('previewDomain') or ''
+        if request.method == 'POST':
+            result = create_preview(domain, preview)
+        elif request.method == 'DELETE':
+            result = delete_preview(domain, preview)
+        else:
+            return _json_error('Método no permitido', 405)
+        if result.get('status') == 1:
+            return JsonResponse(result)
+        code = 404 if result.get('notFound') else 409 if result.get('conflict') else 400
+        return JsonResponse(result, status=code)
+    except Exception as exc:
+        return _json_error(str(exc), 500)

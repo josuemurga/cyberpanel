@@ -8,6 +8,7 @@ urlpatterns = [
     path('websites', views.websites_summary, name='softiErpWebsites'),
     path('websites/<str:domain>/status', views.website_status, name='softiErpWebsiteStatus'),
     path('websites/<str:domain>/owner', views.website_owner, name='softiErpWebsiteOwner'),
+    path('websites/<str:domain>/preview', views.website_preview, name='softiErpWebsitePreview'),
     path('users', views.users, name='softiErpUsers'),
     path('usage', views.usage, name='softiErpUsage'),
     path('sso', views.sso, name='softiErpSso'),

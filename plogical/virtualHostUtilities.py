@@ -1624,9 +1624,18 @@ local_name %s {
 
                 ####### Limitations check
 
+                # SOFTI-MEJORA: la vista previa (*.softi.host) aprobada por la API Softi
+                # no consume el cupo de dominios del paquete del cliente.
+                try:
+                    from erpIntegration.services.preview import es_preview_aprobada, previews_de
+                    softi_preview = es_preview_aprobada(masterDomain, virtualHostName)
+                    softi_excluir = previews_de(masterDomain)
+                except Exception:
+                    softi_preview, softi_excluir = False, set()
+
                 domainsInPackage = master.package.allowedDomains
 
-                if master.package.allowFullDomain == 0:
+                if master.package.allowFullDomain == 0 and not softi_preview:
                     if virtualHostName.find(masterDomain) > -1:
                         pass
                     else:
@@ -1634,9 +1643,9 @@ local_name %s {
                                                                   'Fully qualified domain is not allowed in the package. [404]')
                         return 0, "Fully qualified domain is not allowed in the package."
 
-                if domainsInPackage == 0:
+                if domainsInPackage == 0 or softi_preview:
                     pass
-                elif domainsInPackage > master.childdomains_set.all().count():
+                elif domainsInPackage > master.childdomains_set.exclude(domain__in=softi_excluir).count():
                     pass
                 else:
                     logging.CyberCPLogFileWriter.statusWriter(tempStatusPath,

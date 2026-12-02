@@ -45,3 +45,57 @@ class SoftiCanonicalHostMiddleware:
                 'https://' + CANONICAL + request.get_full_path()
             )
         return self.get_response(request)
+
+
+# Rutas que dependen del proveedor (servicios de pago de CyberPanel, respaldos
+# remotos, límites de correo) o son publicidad. Los clientes no las usan.
+RUTAS_SOLO_ADMIN = (
+    '/base/buildServices',
+    '/backup/OneClickBackups',
+    '/IncrementalBackups/',
+    '/email/EmailLimits',
+    '/emailPremium/',
+    '/aiscanner/',
+    '/emailDelivery/',
+)
+
+
+def _es_cliente(request) -> bool:
+    """Usuario con sesión y ACL sin permisos de admin (rol «user»/reseller)."""
+    try:
+        user_id = request.session.get('userID')
+    except Exception:
+        return False
+    if not user_id:
+        return False
+    from loginSystem.models import Administrator
+
+    admin = Administrator.objects.filter(pk=user_id).select_related('acl').first()
+    acl = getattr(admin, 'acl', None)
+    return admin is not None and int(getattr(acl, 'adminStatus', 0) or 0) != 1
+
+
+class SoftiClienteRestriccionesMiddleware:
+    """
+    SOFTI-MEJORA: un cliente que entra por URL directa a una función Premium
+    vuelve al dashboard (o recibe 403 JSON si es una llamada AJAX).
+    Va después de SessionMiddleware.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        path = request.path
+        if path.startswith(RUTAS_SOLO_ADMIN) and _es_cliente(request):
+            if request.method == 'GET':
+                from django.shortcuts import redirect
+
+                return redirect('/base/')
+            from django.http import JsonResponse
+
+            return JsonResponse(
+                {'status': 0, 'error_message': 'Función no disponible en tu plan.'},
+                status=403,
+            )
+        return self.get_response(request)
