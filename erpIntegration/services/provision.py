@@ -27,6 +27,19 @@ def _wait_status(path: str, timeout: int = 100) -> str:
     return last
 
 
+def _webmail_plan(domain: str) -> dict:
+    """webmail.<dominio> se crea en segundo plano; si el DNS es externo, avisa el registro A."""
+    try:
+        from plogical.softiWebmailAuto import plan
+
+        result = plan(domain)
+        if result.get('status') == 'create':
+            result['status'] = 'creating'
+        return result
+    except Exception as exc:
+        return {'status': 'unknown', 'message': str(exc)}
+
+
 def provision_website(payload: dict) -> dict:
     domain = (payload.get('domainName') or '').strip().lower()
     if not domain:
@@ -129,6 +142,7 @@ def provision_website(payload: dict) -> dict:
                 pass
         data['externalRef'] = external_ref or get_ref(domain)
         data['alreadyExisted'] = False
+        data['webmail'] = _webmail_plan(domain)
     else:
         data['status'] = 0
         if not data.get('error_message'):

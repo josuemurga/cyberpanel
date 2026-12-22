@@ -501,6 +501,14 @@ class vhost:
             except BaseException as msg:
                 logging.CyberCPLogFileWriter.writeToFile(str(msg) + " [Not able to remove virtual host configuration from main configuration file.]")
                 return 0
+
+            # SOFTI-MEJORA: borrar webmail.<dominio> (de admin) junto con el sitio principal
+            try:
+                from plogical.softiWebmailAuto import on_site_deleted
+                on_site_deleted(virtualHostName)
+            except Exception as softi_webmail_err:
+                logging.CyberCPLogFileWriter.writeToFile(
+                    f"SOFTI webmailAuto delete hook: {softi_webmail_err}")
             return 1
         else:
             try:

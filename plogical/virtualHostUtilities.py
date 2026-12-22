@@ -837,6 +837,14 @@ local_name %s {
 
             logging.CyberCPLogFileWriter.statusWriter(tempStatusPath, 'Website successfully created. [200]')
 
+            # SOFTI-MEJORA: webmail.<dominio> automático (en segundo plano, no bloquea el alta)
+            try:
+                from plogical.softiWebmailAuto import on_site_created
+                on_site_created(virtualHostName)
+            except Exception as softi_webmail_err:
+                logging.CyberCPLogFileWriter.writeToFile(
+                    f"SOFTI webmailAuto create hook: {softi_webmail_err}")
+
             return 1, 'None'
 
         except BaseException as msg:

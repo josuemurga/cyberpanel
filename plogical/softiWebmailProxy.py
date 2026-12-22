@@ -136,6 +136,17 @@ def configure(domain: str, backend: Optional[str] = None, restart: bool = False)
             flags=re.S,
         )
 
+        # SOFTI-MEJORA: webmail.* never runs PHP (everything is proxied), but the
+        # lsapi extprocessor has autoStart 1, so OLS kept one idle lsphp (~43 MB)
+        # per webmail vhost. Drop the PHP handler and its lsapi processor.
+        text = re.sub(r"\n*scripthandler\s*\{.*?\n\}\n*", "\n\n", text, flags=re.S)
+        text = re.sub(
+            r"\n*extprocessor [^\s{]+ \{\n\s*type\s+lsapi\b.*?\n\}\n*",
+            "\n\n",
+            text,
+            flags=re.S,
+        )
+
         # Vhost: enable htaccess only (proxy rules belong in .htaccess).
         enable_only = _vhost_rewrite_enable_only()
         if re.search(r"rewrite\s*\{", text):
