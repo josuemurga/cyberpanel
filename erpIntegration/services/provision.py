@@ -40,6 +40,19 @@ def _webmail_plan(domain: str) -> dict:
         return {'status': 'unknown', 'message': str(exc)}
 
 
+def _asegurar_zona_dns(domain: str) -> None:
+    """Completa la zona si el alta la dejó a medias (dnsTemplate no informa sus errores)."""
+    from dns.models import Records
+    from loginSystem.models import Administrator
+    from plogical.dnsUtilities import DNS
+
+    if Records.objects.filter(name=domain, type='A').exists():
+        return
+    admin = Administrator.objects.get(userName=os.environ.get('SOFTI_CP_ADMIN_USER', 'admin'))
+    DNS.dnsTemplate(domain, admin)
+    DNS.createDKIMRecords(domain)
+
+
 def provision_website(payload: dict) -> dict:
     domain = (payload.get('domainName') or '').strip().lower()
     if not domain:
@@ -63,6 +76,10 @@ def provision_website(payload: dict) -> dict:
                 set_ref(domain, external_ref)
             except ValueError:
                 pass
+        try:
+            _asegurar_zona_dns(domain)
+        except Exception as exc:
+            return {'status': 0, 'domainName': domain, 'error_message': f'Zona DNS: {exc}'[:400]}
         return {
             'status': 1,
             'createWebSiteStatus': 1,
