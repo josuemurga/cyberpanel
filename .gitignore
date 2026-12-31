@@ -126,3 +126,9 @@ RESOURCE_LIMITS_IMPLEMENTATION.md
 # Softi Node PaaS — registry runtime (no commit prod)
 nodeManager/data/
 static/
+
+# Interfaz de ImunifyAV: la instala y actualiza el propio Imunify
+public/imunifyav/
+
+# Copias de seguridad manuales de Softi
+*.softi-bak-*
