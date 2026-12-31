@@ -458,6 +458,19 @@ class virtualHostUtilities:
                 logging.CyberCPLogFileWriter.statusWriter(tempStatusPath, 'Hostname setup completed (without email configuration). [200]')
 
     @staticmethod
+    def ensureMailCertFiles(domain):
+        # Dovecot refuses every connection if a local_name block points to a missing file,
+        # so fall back to the same self-signed cert renew.py retries nightly.
+        livePath = '/etc/letsencrypt/live/%s' % (domain)
+        if os.path.exists('%s/fullchain.pem' % (livePath)) and os.path.exists('%s/privkey.pem' % (livePath)):
+            return
+        os.makedirs(livePath, exist_ok=True)
+        command = 'openssl req -newkey rsa:2048 -new -nodes -x509 -days 3650 ' \
+                  '-subj "/C=US/ST=Denial/L=Springfield/O=Dis/CN=%s" ' \
+                  '-keyout %s/privkey.pem -out %s/fullchain.pem' % (domain, livePath, livePath)
+        ProcessUtilities.normalExecutioner(command)
+
+    @staticmethod
     def setupAutoDiscover(mailDomain, tempStatusPath, virtualHostName, admin):
         # Check if email services are installed before proceeding
         if not virtualHostUtilities.emailServicesInstalled():
@@ -483,6 +496,9 @@ class virtualHostUtilities:
 
             if os.path.exists(dovecotPath):
                 dovecotContent = open(dovecotPath, 'r').read()
+
+                virtualHostUtilities.ensureMailCertFiles(childDomain)
+                virtualHostUtilities.ensureMailCertFiles(virtualHostName)
 
                 if dovecotContent.find('/live/%s/' % (childDomain)) == -1:
                     content = """\nlocal_name %s {
@@ -546,6 +562,8 @@ local_name %s {
 
         if os.path.exists(dovecotPath):
             dovecotContent = open(dovecotPath, 'r').read()
+
+            virtualHostUtilities.ensureMailCertFiles(virtualHostName)
 
             if dovecotContent.find('/live/%s/' % (virtualHostName)) == -1:
                 content = """
