@@ -29,7 +29,12 @@ class Renew:
                 # emitir SSL. Si no apunta, el challenge HTTP-01 fallará y se gastarán
                 # los rate limits de Let's Encrypt innecesariamente.
                 try:
-                    server_ip = socket.gethostbyname(socket.gethostname())
+                    try:
+                        server_ip = open('/etc/cyberpanel/machineIP').read().strip()
+                    except OSError:
+                        server_ip = ''
+                    if not server_ip:
+                        server_ip = socket.gethostbyname(socket.gethostname())
                     domain_ip = socket.gethostbyname(domain)
                     if domain_ip != server_ip:
                         logging.writeToFile(
