@@ -35,6 +35,7 @@ urlpatterns = [
     re_path(r'^softi/v1/websites/(?P<domain>[^/]+)/status$', erpViews.website_status, name='softiErpWebsiteStatusAPI'),  # SOFTI-MEJORA
     re_path(r'^softi/v1/websites/(?P<domain>[^/]+)/owner$', erpViews.website_owner, name='softiErpWebsiteOwnerAPI'),  # SOFTI-MEJORA
     re_path(r'^softi/v1/websites/(?P<domain>[^/]+)/preview$', erpViews.website_preview, name='softiErpWebsitePreviewAPI'),  # SOFTI-MEJORA
+    re_path(r'^softi/v1/websites/(?P<domain>[^/]+)/package$', erpViews.website_package, name='softiErpWebsitePackageAPI'),  # SOFTI-MEJORA
     re_path(r'^softi/v1/users$', erpViews.users, name='softiErpUsersAPI'),  # SOFTI-MEJORA
     re_path(r'^softi/v1/usage$', erpViews.usage, name='softiErpUsageAPI'),  # SOFTI-MEJORA
     re_path(r'^softi/v1/sso$', erpViews.sso, name='softiErpSsoAPI'),  # SOFTI-MEJORA

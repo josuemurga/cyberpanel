@@ -14,6 +14,11 @@ def _package_name(site) -> Optional[str]:
     return str(pkg)
 
 
+def _es_cliente(admin) -> bool:
+    acl = getattr(admin, 'acl', None)
+    return bool(acl) and int(getattr(acl, 'adminStatus', 0) or 0) != 1
+
+
 def serialize_website(site, external_ref=None):
     # type: (object, Optional[str]) -> Dict
     domain = (site.domain or '').strip().lower()
@@ -25,6 +30,10 @@ def serialize_website(site, external_ref=None):
         'phpSelection': getattr(site, 'phpSelection', None),
         'package': _package_name(site),
         'externalRef': ref,
+        # Dueño en el panel: el ERP reutiliza un usuario cliente ya existente
+        # (creado a mano) en vez de crear otro y quitarle el sitio.
+        'owner': getattr(getattr(site, 'admin', None), 'userName', None),
+        'ownerIsClient': _es_cliente(getattr(site, 'admin', None)),
     }
 
 

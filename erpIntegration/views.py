@@ -73,7 +73,7 @@ def health(request):
             'apiVersion': 'v1',
             'cyberpanelVersion': cyberpanel_version,
             'cyberpanelBuild': cyberpanel_build,
-            'features': ['websites', 'provision', 'externalRef', 'delete', 'status', 'users', 'owner', 'usage', 'sso', 'preview'],
+            'features': ['websites', 'provision', 'externalRef', 'delete', 'status', 'users', 'owner', 'usage', 'sso', 'preview', 'package'],
             # IP del cliente según secMiddleware (diagnóstico del proxy 443 → 8090).
             'clientIp': _client_ip(request),
         }
@@ -360,5 +360,28 @@ def website_preview(request, domain):
             return JsonResponse(result)
         code = 404 if result.get('notFound') else 409 if result.get('conflict') else 400
         return JsonResponse(result, status=code)
+    except Exception as exc:
+        return _json_error(str(exc), 500)
+
+
+@csrf_exempt
+def website_package(request, domain):
+    """POST /api/softi/v1/websites/<domain>/package  body: { packageName }"""
+    if request.method != 'POST':
+        return _json_error('Método no permitido', 405)
+    domain = (domain or '').strip().lower()
+    auth_error = require_api_key(request)
+    if auth_error:
+        return auth_error
+    payload, error = _json_body(request)
+    if error:
+        return error
+    try:
+        from .services.package import set_package
+
+        result = set_package(domain, payload.get('packageName') or '')
+        if result.get('status') == 1:
+            return JsonResponse(result)
+        return JsonResponse(result, status=404 if result.get('notFound') else 400)
     except Exception as exc:
         return _json_error(str(exc), 500)
