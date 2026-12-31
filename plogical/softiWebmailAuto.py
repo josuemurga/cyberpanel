@@ -21,6 +21,9 @@ Uso:
   softiWebmailAuto.py backfill [--dry-run] [--all]
   softiWebmailAuto.py ensure <dominio> [--dry-run]
   softiWebmailAuto.py remove <dominio>
+  softiWebmailAuto.py check                  # ¿sirve la configuración de este servidor?
+
+Instalar cron y configuración: scripts/install-softi-webmail.sh
 """
 from __future__ import annotations
 
@@ -40,12 +43,13 @@ if __name__ == "__main__":
     django.setup()
 
 from plogical import CyberCPLogFileWriter as logging
+from plogical import softiConfig
 
 PREFIX = "webmail."
-NS_SUFFIX = os.environ.get("SOFTI_NS_SUFFIX", "softi.host").strip(".").lower()
-OWNER = os.environ.get("SOFTI_WEBMAIL_OWNER", "admin")
-PACKAGE = os.environ.get("SOFTI_WEBMAIL_PACKAGE", "admin_SoftiEsencial")
-PHP = os.environ.get("SOFTI_WEBMAIL_PHP", "PHP 8.3")
+NS_SUFFIX = softiConfig.get("SOFTI_NS_SUFFIX", "softi.host").strip(".").lower()
+OWNER = softiConfig.get("SOFTI_WEBMAIL_OWNER", "admin")
+PACKAGE = softiConfig.get("SOFTI_WEBMAIL_PACKAGE", "admin_SoftiEsencial")
+PHP = softiConfig.get("SOFTI_WEBMAIL_PHP", "PHP 8.3")
 LOCK_PATH = "/home/cyberpanel/softi-webmail-auto.lock"
 PYTHON = "/usr/local/CyberCP/bin/python"
 SELF = "/usr/local/CyberCP/plogical/softiWebmailAuto.py"
@@ -405,6 +409,22 @@ def backfill(dry_run: bool = False, require_mail: bool = True) -> List[Dict]:
     return results
 
 
+def check_config() -> List[str]:
+    """Problemas de configuración que harían fallar todas las altas."""
+    from loginSystem.models import Administrator
+    from packages.models import Package
+
+    problems = []
+    if not Administrator.objects.filter(userName=OWNER).exists():
+        problems.append(f"SOFTI_WEBMAIL_OWNER: no existe el usuario {OWNER}")
+    if not Package.objects.filter(packageName=PACKAGE).exists():
+        problems.append(f"SOFTI_WEBMAIL_PACKAGE: no existe el paquete {PACKAGE}")
+    php_dir = "/usr/local/lsws/lsphp" + "".join(c for c in PHP if c.isdigit())
+    if not os.path.isdir(php_dir):
+        problems.append(f"SOFTI_WEBMAIL_PHP: {PHP} no está instalado ({php_dir})")
+    return problems
+
+
 def _print(rows: List[Dict]) -> None:
     for r in rows:
         print(f"{r.get('status', '?'):13} {r.get('domain', ''):40} {r.get('message', '')}")
@@ -416,6 +436,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(description="webmail.<dominio> automático (Softi)")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
+    sub.add_parser("check")
     b = sub.add_parser("backfill")
     b.add_argument("--dry-run", action="store_true")
     b.add_argument("--all", action="store_true", help="incluye sitios sin dominio de correo")
@@ -426,6 +447,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     r.add_argument("domain")
     args = p.parse_args(argv)
 
+    if args.cmd == "check":
+        problems = check_config()
+        print("\n".join(f"✗ {p}" for p in problems)
+              or f"✓ NS {NS_SUFFIX} · dueño {OWNER} · paquete {PACKAGE} · {PHP}")
+        return 1 if problems else 0
     if args.cmd == "status":
         _print([plan(d) for d in candidates(require_mail=True)])
     elif args.cmd == "backfill":

@@ -20,8 +20,9 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 from plogical import CyberCPLogFileWriter as logging
+from plogical import softiConfig
 
-SNAPPY_BACKEND = os.environ.get(
+SNAPPY_BACKEND = softiConfig.get(
     "SOFTI_SNAPPYMAIL_BACKEND", "https://panel.softi.host:8090"
 )
 ACME_CHALLENGE_ROOT = "/usr/local/lsws/Example/html/.well-known/acme-challenge"

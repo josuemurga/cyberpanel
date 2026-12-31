@@ -42,14 +42,38 @@ bin/python plogical/softiWebmailAuto.py remove ejemplo.com
 ```
 
 `backfill` solo mira dominios con correo (`e_domains`); `--all` incluye el resto.
-Cron diario sugerido, para recoger las zonas externas cuando el cliente ya creó el A:
 
-```cron
-30 4 * * * cd /usr/local/CyberCP && bin/python plogical/softiWebmailAuto.py backfill >> /home/cyberpanel/softi-webmail-auto.log 2>&1
+El cron diario corre `backfill` a las 4:30 (hora del servidor). Hace falta porque el
+hook solo se ejecuta al crear el sitio: si el DNS se delega después (migración,
+dominio recién comprado, zona externa), el webmail lo crea esta pasada.
+Log: `/var/log/softi-webmail.log` (rota cada mes).
+
+## Instalar en otro servidor
+
+Requisitos: CyberPanel desde el fork (`mis-mejoras`), PowerDNS con los nameservers
+propios, SnappyMail accesible por HTTPS y un paquete para los sitios `webmail.*`.
+
+```bash
+cd /usr/local/CyberCP
+bash scripts/install-softi-webmail.sh           # crea la configuración, verifica e instala
+nano /etc/cyberpanel/softi.conf                 # valores de ESTE servidor
+bash scripts/install-softi-webmail.sh           # repetir si faltó corregir algo
+bash scripts/install-softi-webmail.sh --check   # verificación final
+systemctl restart lscpd                         # el panel relee la configuración
+bin/python plogical/softiWebmailAuto.py backfill --dry-run
 ```
 
-Variables opcionales: `SOFTI_WEBMAIL_PACKAGE`, `SOFTI_WEBMAIL_OWNER`,
-`SOFTI_WEBMAIL_PHP`, `SOFTI_NS_SUFFIX`.
+| Clave en `/etc/cyberpanel/softi.conf` | Por defecto | Qué es |
+|---|---|---|
+| `SOFTI_NS_SUFFIX` | `softi.host` | Dominio de los nameservers propios |
+| `SOFTI_SNAPPYMAIL_BACKEND` | `https://panel.softi.host:8090` | SnappyMail de destino. **Cambiarlo siempre en un servidor nuevo**: si no, sus webmail abren el correo de Softi |
+| `SOFTI_WEBMAIL_OWNER` | `admin` | Dueño de los sitios `webmail.*` |
+| `SOFTI_WEBMAIL_PACKAGE` | `admin_SoftiEsencial` | Paquete de esos sitios; debe existir |
+| `SOFTI_WEBMAIL_PHP` | `PHP 8.3` | Versión instalada en ese servidor |
+
+La configuración y el cron viven en `/etc`, así que sobreviven al upgrade;
+`softi-upgrade.sh` vuelve a correr el instalador al terminar. `--uninstall` quita cron
+y logrotate sin borrar ningún webmail.
 
 ## Por qué un vhost por dominio y no uno único
 

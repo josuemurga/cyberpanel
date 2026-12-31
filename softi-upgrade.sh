@@ -131,5 +131,7 @@ key=$(cat /etc/cyberpanel/softi-erp.key 2>/dev/null || true)
 if [[ -n "$key" ]]; then
   curl -sk -H "X-Softi-Api-Key: $key" https://127.0.0.1:8090/api/softi/v1/health; echo
 fi
+# Cron, logrotate y configuración de webmail.<dominio> (idempotente).
+bash scripts/install-softi-webmail.sh || echo "ATENCIÓN: revisar scripts/install-softi-webmail.sh --check"
 echo "Marcas SOFTI-MEJORA en el código: $(grep -rl 'SOFTI-MEJORA' --include='*.py' --include='*.html' --include='*.css' . 2>/dev/null | wc -l) archivo(s)"
 paso "Listo. Respaldo en $BACKUP_DIR"
